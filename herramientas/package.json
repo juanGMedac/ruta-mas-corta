@@ -1,0 +1,11 @@
+{
+  "name": "generar-mapa",
+  "private": true,
+  "type": "module",
+  "description": "Genera js/datos/mapa.js a partir de world-atlas",
+  "dependencies": {
+    "d3-geo": "^3.1.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}

@@ -1,0 +1,273 @@
+/* ==========================================================================
+   estilos.css · La ruta más corta
+   --------------------------------------------------------------------------
+   Organización:
+     1. Variables (tema claro/oscuro)   4. Mapa SVG
+     2. Base                            5. Panel inferior
+     3. Cabecera y controles            6. Responsive y accesibilidad
+   ========================================================================== */
+
+/* 1. VARIABLES ------------------------------------------------------------
+   light-dark(claro, oscuro) elige el valor según el esquema de color del
+   sistema operativo (prefers-color-scheme), gracias a color-scheme. */
+:root {
+  color-scheme: light dark;
+  --fondo:     light-dark(#f6f3ea, #0b1d24);
+  --texto:     light-dark(#10262e, #eaf2f1);
+  --suave:     light-dark(#5a6f74, #9bb3b6);
+  --mar:       light-dark(#bfdfe4, #0f3a47);
+  --tierra:    light-dark(#f4e7c4, #2a5560);
+  --frontera:  light-dark(#d2bf93, #46737d);
+  --reticula:  light-dark(#ffffff80, #ffffff14);
+  --tarjeta:   light-dark(#fffdf7, #112a33);
+  --linea:     light-dark(#e2dccb, #21424c);
+  --jugador:   #ff5a36;                        /* coral: lo que traza el equipo */
+  --algoritmo: light-dark(#2448e8, #8aa6ff);  /* azul: lo que calcula la máquina */
+  --exito:     light-dark(#0b7a4f, #5fe3a5);
+  --radio: 16px;
+}
+
+/* 2. BASE ---------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font: 16px/1.5 Archivo, system-ui, sans-serif;
+}
+
+h1, h2, p { margin: 0; }
+
+button, select, input { font: inherit; color: inherit; }
+
+button {
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 2px solid var(--texto);
+  border-radius: 12px;
+  background: var(--tarjeta);
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+button.primario  { background: var(--jugador);   border-color: var(--jugador);   color: #fff; }
+button.algoritmo { background: var(--algoritmo); border-color: var(--algoritmo); color: var(--fondo); }
+button:disabled  { opacity: .35; cursor: not-allowed; }
+
+:focus-visible { outline: 3px solid var(--algoritmo); outline-offset: 2px; }
+
+/* 3. CABECERA Y CONTROLES ------------------------------------------------ */
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px max(2vw, 14px);
+}
+
+h1 {
+  font-size: clamp(26px, 3vw, 40px);
+  font-weight: 800;
+  line-height: 1.05;
+}
+h1 small {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--suave);
+}
+
+.opciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--suave);
+}
+.campo select, .campo input {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid var(--linea);
+  border-radius: 10px;
+  background: var(--tarjeta);
+  color: var(--texto);
+  font-size: 16px;
+}
+.campo input { width: 12em; }
+
+.casilla { display: flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 600; }
+.casilla input { width: 22px; height: 22px; accent-color: var(--jugador); }
+
+/* 4. MAPA SVG -------------------------------------------------------------
+   En SVG los colores se ponen con fill (relleno) y stroke (trazo). */
+.marco-mapa {
+  position: relative;
+  margin: 0 max(2vw, 14px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--mar);
+  box-shadow: 0 10px 30px -18px #0008;
+}
+
+#mapa {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: none;   /* imprescindible: sin esto, el dedo haría scroll en vez de dibujar */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.capa-reticula line { stroke: var(--reticula); stroke-width: .5; }
+.tierra    { fill: var(--tierra); }
+.fronteras { fill: none; stroke: var(--frontera); stroke-width: .4; }
+
+.ciudad .punto  { fill: var(--texto); stroke: var(--fondo); stroke-width: 1.6; }
+.ciudad.salida .punto,
+.ciudad.visitada .punto { fill: var(--jugador); }
+.ciudad .anillo { fill: none; stroke: var(--jugador); stroke-width: 2; }
+.ciudad .nombre {
+  font: 600 11px Archivo, sans-serif;
+  fill: var(--texto);
+  /* paint-order: primero el trazo y luego el relleno → halo legible sobre el mapa */
+  paint-order: stroke;
+  stroke: var(--mar);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+.ciudad .numero { font: 800 7.5px Archivo, sans-serif; fill: #fff; text-anchor: middle; }
+
+.tinta {
+  fill: none;
+  stroke: var(--jugador);
+  stroke-opacity: .35;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ruta-jugador {
+  fill: none;
+  stroke: var(--jugador);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Animación de "dibujado": el path mide 1 (pathLength="1"); un guion de
+   longitud 1 desplazado 1 lo oculta, y al llevar el desplazamiento a 0 aparece. */
+.ruta-optima {
+  fill: none;
+  stroke: var(--algoritmo);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.ruta-optima.animar { transition: stroke-dashoffset 3s ease-in-out; stroke-dashoffset: 0; }
+
+.aviso {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;   /* deja pasar los toques al mapa */
+}
+.aviso[hidden] { display: none; }
+.aviso p {
+  padding: 14px 26px;
+  border: 3px solid var(--texto);
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+  box-shadow: 0 8px 0 var(--texto);
+  font-size: clamp(18px, 2.2vw, 30px);
+  font-weight: 800;
+  text-align: center;
+}
+
+/* 5. PANEL INFERIOR ------------------------------------------------------ */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px max(2vw, 14px) 28px;
+}
+
+.tarjeta {
+  padding: 16px 18px;
+  border: 2px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+}
+.tarjeta h2 { margin-bottom: 8px; font-size: 15px; font-weight: 600; color: var(--suave); }
+
+.cifra {
+  font-size: clamp(34px, 4vw, 56px);
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dato {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--linea);
+  font-weight: 600;
+}
+.dato b {
+  font-size: clamp(19px, 2vw, 24px);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;   /* cifras de igual ancho: no "bailan" */
+}
+.dato.jugador b { color: var(--jugador); }
+.dato.optima b  { color: var(--algoritmo); }
+
+#reloj.poco-tiempo { color: var(--jugador); }
+
+.puntuacion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 10px; }
+.puntuacion .cifra { color: var(--exito); }
+#mensaje { flex: 1 1 14em; font-size: 18px; font-weight: 600; }
+
+.botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
+/* Lista numerada con contador CSS propio */
+.ranking { margin: 0; padding: 0; list-style: none; counter-reset: puesto; }
+.ranking li {
+  display: flex;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--linea);
+  font-weight: 600;
+}
+.ranking li:not(.vacio)::before {
+  counter-increment: puesto;
+  content: counter(puesto);
+  width: 1.6em;
+  font-weight: 800;
+  color: var(--suave);
+}
+.ranking li span:first-of-type { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking li span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ranking .vacio { color: var(--suave); }
+
+.nota { margin-top: 8px; font-size: 13px; color: var(--suave); }
+
+/* 6. RESPONSIVE Y ACCESIBILIDAD ------------------------------------------ */
+@media (max-width: 900px) {
+  .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .panel .tarjeta:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .panel { grid-template-columns: minmax(0, 1fr); }
+  .cabecera { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ruta-optima.animar { transition: none; }
+}

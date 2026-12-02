@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La ruta más corta · Interciclo DAW</title>
+  <meta name="description" content="Juego del problema del viajante: traza la ruta más corta y compárala con el algoritmo.">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="css/estilos.css">
+  <!-- type="module" activa los módulos ES (import/export). Los módulos se
+       cargan en diferido (como defer), así que el DOM ya existe cuando se ejecutan. -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="cabecera">
+    <h1>La ruta más corta <small>Interciclo DAW · ¿Puedes ganar al algoritmo?</small></h1>
+
+    <form class="opciones" onsubmit="return false">
+      <label class="campo">Equipo
+        <input type="text" id="equipo" placeholder="Nombre del equipo" maxlength="24" autocomplete="off">
+      </label>
+      <label class="campo">Ciudades
+        <select id="num-ciudades">
+          <option>5</option><option>6</option><option selected>7</option><option>8</option>
+          <option>9</option><option>10</option><option>11</option><option>12</option>
+        </select>
+      </label>
+      <label class="campo">Tiempo
+        <select id="tiempo">
+          <option value="0">Sin límite</option>
+          <option value="45">45 s</option>
+          <option value="60" selected>60 s</option>
+          <option value="90">90 s</option>
+          <option value="120">2 min</option>
+        </select>
+      </label>
+      <label class="campo">Salida
+        <select id="salida">
+          <option value="Sevilla" selected>Sevilla</option>
+          <option value="">Aleatoria</option>
+        </select>
+      </label>
+      <label class="campo">Distancias
+        <select id="modo">
+          <option value="mapa" selected>Mapa (línea recta)</option>
+          <option value="globo">Globo real (experto)</option>
+        </select>
+      </label>
+      <label class="casilla"><input type="checkbox" id="volver" checked> Volver al origen</label>
+      <button type="button" class="primario" id="btn-nueva">Nuevas ciudades</button>
+      <button type="button" id="btn-pantalla">Pantalla completa</button>
+    </form>
+  </header>
+
+  <main>
+    <div class="marco-mapa">
+      <!-- viewBox: mostramos de la latitud ~76° N a ~56° S (x 0..1000, y 38..406).
+           Las capas <g> las crea VistaMapa desde JavaScript. -->
+      <svg id="mapa" viewBox="0 38 1000 368" role="img" aria-label="Mapamundi para trazar la ruta"></svg>
+      <div class="aviso" id="aviso"><p id="aviso-texto"></p></div>
+    </div>
+
+    <section class="panel">
+      <article class="tarjeta">
+        <h2>Tu ruta</h2>
+        <p class="cifra" id="km-en-vivo">0 km</p>
+        <p class="dato"><span>Ciudades visitadas</span><b id="visitadas">1 / 7</b></p>
+        <p class="dato"><span>Tiempo</span><b id="reloj">1:00</b></p>
+        <div class="botones">
+          <button type="button" id="btn-deshacer">Deshacer</button>
+          <button type="button" id="btn-borrar">Borrar</button>
+          <button type="button" class="algoritmo" id="btn-comprobar" disabled>Comprobar</button>
+        </div>
+      </article>
+
+      <article class="tarjeta">
+        <h2>Resultado</h2>
+        <p class="dato jugador"><span>Tu ruta</span><b id="res-jugador">–</b></p>
+        <p class="dato optima"><span>Ruta óptima (algoritmo exacto)</span><b id="res-optima">–</b></p>
+        <p class="dato"><span>Vecino más cercano (voraz)</span><b id="res-voraz">–</b></p>
+        <div class="puntuacion">
+          <p class="cifra" id="res-eficiencia">–</p>
+          <p id="mensaje" aria-live="polite"></p>
+        </div>
+        <div class="botones">
+          <button type="button" id="btn-repetir">Repetir mismas ciudades</button>
+        </div>
+      </article>
+
+      <article class="tarjeta">
+        <h2>Ranking del Interciclo</h2>
+        <ol id="lista-ranking" class="ranking"></ol>
+        <div class="botones">
+          <button type="button" id="btn-borrar-ranking">Borrar ranking</button>
+        </div>
+        <p class="nota" id="nota"></p>
+      </article>
+    </section>
+  </main>
+
+  <noscript>Este juego necesita JavaScript activado.</noscript>
+</body>
+</html>

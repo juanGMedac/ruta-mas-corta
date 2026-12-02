@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pruebas · La ruta más corta</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+    .ok { color: #0b7a4f; } .fallo { color: #c62828; font-weight: bold; }
+    table { border-collapse: collapse; margin-top: 1rem; }
+    th, td { border: 1px solid #ccc; padding: 4px 10px; text-align: right; }
+  </style>
+</head>
+<body>
+  <h1>Pruebas automáticas</h1>
+  <p>Comprueban las funciones puras de <code>geo.js</code> y <code>tsp.js</code>.
+     Abre también la consola (F12) para ver los detalles.</p>
+  <ul id="resultados"></ul>
+  <h2>Comparativa de tiempos</h2>
+  <p>Tiempo de cálculo de la ruta óptima según el número de ciudades.</p>
+  <table id="tiempos"><tr><th>Ciudades</th><th>Fuerza bruta (ms)</th><th>Held-Karp (ms)</th></tr></table>
+
+  <script type="module">
+    import { distanciaHaversine, distanciaPlana } from '../js/geo.js';
+    import { matrizDistancias, longitudRuta, fuerzaBruta, heldKarp, vecinoMasCercano } from '../js/tsp.js';
+    import { CIUDADES } from '../js/datos/ciudades.js';
+    import { Partida } from '../js/juego.js';
+
+    const lista = document.getElementById('resultados');
+    let fallos = 0;
+
+    /** Mini framework de pruebas: comprueba una condición y la muestra en la página. */
+    function prueba(descripcion, condicion, detalle = '') {
+      const li = document.createElement('li');
+      li.className = condicion ? 'ok' : 'fallo';
+      li.textContent = `${condicion ? '✔' : '✘'} ${descripcion} ${detalle}`;
+      lista.append(li);
+      console.assert(condicion, descripcion, detalle);
+      if (!condicion) fallos++;
+    }
+    const casi = (a, b, tolerancia) => Math.abs(a - b) <= tolerancia;
+    const ciudad = (nombre) => CIUDADES.find((c) => c.nombre === nombre);
+
+    // ---- geo.js
+    const sevMad = distanciaHaversine(ciudad('Sevilla'), ciudad('Madrid'));
+    prueba('Haversine Sevilla–Madrid ≈ 390 km', casi(sevMad, 390, 10), `(${sevMad.toFixed(0)} km)`);
+    const madNy = distanciaHaversine(ciudad('Madrid'), ciudad('Nueva York'));
+    prueba('Haversine Madrid–Nueva York ≈ 5.770 km', casi(madNy, 5770, 50), `(${madNy.toFixed(0)} km)`);
+    prueba('Distancia de una ciudad a sí misma = 0', distanciaHaversine(ciudad('Tokio'), ciudad('Tokio')) === 0);
+    prueba('La distancia es simétrica',
+      distanciaPlana(ciudad('Lima'), ciudad('Seúl')) === distanciaPlana(ciudad('Seúl'), ciudad('Lima')));
+
+    // ---- tsp.js: cuadrado de lado 1 → el óptimo cerrado es el perímetro (4)
+    const cuadrado = [{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 1, y: 0 }, { x: 0, y: 1 }];
+    const Dc = cuadrado.map((a) => cuadrado.map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
+    prueba('Held-Karp: cuadrado cerrado mide 4', casi(heldKarp(Dc, true).km, 4, 1e-9));
+    prueba('Held-Karp: cuadrado abierto mide 3', casi(heldKarp(Dc, false).km, 3, 1e-9));
+    prueba('Held-Karp: la ruta empieza en 0 y no repite ciudades',
+      (() => { const r = heldKarp(Dc, true).ruta; return r[0] === 0 && new Set(r).size === 4; })());
+
+    // Held-Karp debe coincidir SIEMPRE con fuerza bruta (que es exacta por definición)
+    let coinciden = true;
+    for (let t = 0; t < 30; t++) {
+      const n = 3 + (t % 6);
+      const muestra = [...CIUDADES].sort(() => Math.random() - 0.5).slice(0, n);
+      const D = matrizDistancias(muestra, distanciaHaversine);
+      for (const cerrada of [true, false]) {
+        const hk = heldKarp(D, cerrada), fb = fuerzaBruta(D, cerrada);
+        if (!casi(hk.km, fb.km, 1e-6) || !casi(longitudRuta(hk.ruta, D, cerrada), hk.km, 1e-6)) coinciden = false;
+      }
+    }
+    prueba('Held-Karp coincide con fuerza bruta en 60 casos aleatorios', coinciden);
+
+    // El voraz nunca puede ser mejor que el óptimo
+    const muestra = CIUDADES.slice(0, 10);
+    const D10 = matrizDistancias(muestra, distanciaPlana);
+    prueba('Vecino más cercano ≥ óptimo',
+      longitudRuta(vecinoMasCercano(D10), D10, true) >= heldKarp(D10, true).km - 1e-9);
+
+    // ---- juego.js
+    const p = new Partida(muestra.slice(0, 4));
+    p.visitar(2); p.visitar(2);
+    prueba('Partida: no se puede visitar dos veces la misma ciudad', p.ruta.length === 2);
+    p.deshacer(); p.deshacer();
+    prueba('Partida: deshacer nunca quita la ciudad de salida', p.ruta.length === 1 && p.ruta[0] === 0);
+
+    // ---- Comparativa de tiempos
+    const tabla = document.getElementById('tiempos');
+    for (const n of [6, 8, 9, 10, 11]) {
+      const D = matrizDistancias(CIUDADES.slice(0, n), distanciaPlana);
+      let t0 = performance.now(); fuerzaBruta(D, true); const tFb = performance.now() - t0;
+      t0 = performance.now(); heldKarp(D, true); const tHk = performance.now() - t0;
+      tabla.insertAdjacentHTML('beforeend',
+        `<tr><td>${n}</td><td>${tFb.toFixed(1)}</td><td>${tHk.toFixed(1)}</td></tr>`);
+    }
+
+    const resumen = document.createElement('p');
+    resumen.className = fallos ? 'fallo' : 'ok';
+    resumen.textContent = fallos ? `${fallos} prueba(s) fallida(s)` : 'Todas las pruebas superadas';
+    lista.before(resumen);
+  </script>
+</body>
+</html>

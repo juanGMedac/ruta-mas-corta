@@ -1,0 +1,36 @@
+# ==========================================================================
+# .gitignore · La ruta más corta
+# Ficheros y carpetas que Git NO debe subir al repositorio.
+# ==========================================================================
+
+# --- Dependencias de Node (se regeneran con "npm install") ---------------
+node_modules/
+package-lock.json
+
+# --- Registros y temporales de npm ---------------------------------------
+npm-debug.log*
+*.log
+
+# --- Ficheros de sistema operativo ---------------------------------------
+# Windows
+Thumbs.db
+desktop.ini
+# macOS
+.DS_Store
+
+# --- Google Drive para escritorio ----------------------------------------
+*.gdoc
+*.gsheet
+*.gslides
+.tmp.drivedownload/
+.tmp.driveupload/
+
+# --- Editores -------------------------------------------------------------
+# Configuración personal de VS Code (se mantiene la que se quiera compartir)
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# --- Variables de entorno (por si se añaden en el futuro) ----------------
+.env
+.env.*
